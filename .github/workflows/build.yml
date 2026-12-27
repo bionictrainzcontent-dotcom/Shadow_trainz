@@ -1,0 +1,22 @@
+name: build-shadowlog
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          CC=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi21-clang
+          mkdir out stub
+          echo "" > empty.c
+          for v in "1 ang1gs" "2 ang17tgs"; do
+            set -- $v
+            AL=libOpenALJava_$2.so
+            $CC -shared -fPIC empty.c -o stub/$AL -Wl,-soname,$AL
+            $CC -shared -fPIC -O2 shadowlog.c -o out/libshadlog$1.so -Wl,-soname,libshadlog$1.so \
+              -Lstub -Wl,--no-as-needed -l:$AL -llog -ldl
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadowlog-so
+          path: out/*.so
